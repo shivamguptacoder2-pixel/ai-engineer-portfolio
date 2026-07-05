@@ -16,3 +16,7 @@ node_modules/
 dist/
 build/
 
+# Local deployment/tooling state
+.vercel/
+.npm-cache/
+.npm-global/
