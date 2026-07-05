@@ -222,10 +222,10 @@ h1 {
 }
 
 h2 {
-  max-width: 20ch;
+  max-width: 24ch;
   margin-bottom: 0;
-  font-size: 3.45rem;
-  line-height: 1.02;
+  font-size: 2.55rem;
+  line-height: 1.12;
   text-wrap: balance;
 }
 
@@ -401,8 +401,8 @@ p {
 
 .section-heading {
   display: grid;
-  grid-template-columns: 13rem minmax(0, 1fr);
-  gap: 2rem;
+  grid-template-columns: 10rem minmax(0, 1fr);
+  gap: 1.75rem;
   align-items: start;
   margin-bottom: 2.4rem;
 }
@@ -718,7 +718,7 @@ p {
   }
 
   h2 {
-    font-size: 2.9rem;
+    font-size: 2.25rem;
   }
 
   .hero {
@@ -789,7 +789,7 @@ p {
   }
 
   h2 {
-    font-size: 2.25rem;
+    font-size: 2rem;
   }
 
   .quick-stats,
@@ -816,7 +816,7 @@ p {
   }
 
   h2 {
-    font-size: 1.9rem;
+    font-size: 1.72rem;
   }
 
   .brand-text {
