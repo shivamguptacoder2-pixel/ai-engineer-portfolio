@@ -3,9 +3,13 @@
   const navToggle = document.querySelector(".nav-toggle");
   const navLinks = document.querySelector(".nav-links");
   const navItems = Array.from(document.querySelectorAll(".nav-links a"));
-  const sections = Array.from(document.querySelectorAll("main section[id]"));
   const revealItems = Array.from(document.querySelectorAll(".reveal"));
   const year = document.getElementById("year");
+  const navTargets = navItems
+    .map((item) => document.querySelector(item.getAttribute("href")))
+    .filter(Boolean);
+  let activeSectionId = "";
+  let scrollSpyFrame = null;
 
   if (year) {
     year.textContent = new Date().getFullYear();
@@ -18,6 +22,49 @@
 
   setHeaderState();
   window.addEventListener("scroll", setHeaderState, { passive: true });
+
+  function setActiveSection(sectionId, shouldUpdateHash) {
+    if (sectionId === activeSectionId) return;
+    activeSectionId = sectionId;
+
+    navItems.forEach((item) => {
+      item.classList.toggle("is-active", item.getAttribute("href") === `#${sectionId}`);
+    });
+
+    if (!shouldUpdateHash) return;
+
+    if (!sectionId && window.location.hash) {
+      history.replaceState(null, "", window.location.pathname + window.location.search);
+    } else if (sectionId && window.location.hash !== `#${sectionId}`) {
+      history.replaceState(null, "", `#${sectionId}`);
+    }
+  }
+
+  function updateActiveSection() {
+    scrollSpyFrame = null;
+    if (!navTargets.length) return;
+
+    const headerOffset = header ? header.offsetHeight : 0;
+    const marker = window.scrollY + headerOffset + Math.min(window.innerHeight * 0.32, 240);
+    let currentSection = null;
+
+    navTargets.forEach((section) => {
+      if (section.offsetTop <= marker) {
+        currentSection = section;
+      }
+    });
+
+    setActiveSection(currentSection ? currentSection.id : "", true);
+  }
+
+  function requestScrollSpyUpdate() {
+    if (scrollSpyFrame !== null) return;
+    scrollSpyFrame = window.requestAnimationFrame(updateActiveSection);
+  }
+
+  updateActiveSection();
+  window.addEventListener("scroll", requestScrollSpyUpdate, { passive: true });
+  window.addEventListener("resize", requestScrollSpyUpdate);
 
   if (navToggle && navLinks) {
     navToggle.addEventListener("click", () => {
@@ -47,20 +94,6 @@
     );
 
     revealItems.forEach((item) => revealObserver.observe(item));
-
-    const navObserver = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (!entry.isIntersecting) return;
-          navItems.forEach((item) => {
-            item.classList.toggle("is-active", item.getAttribute("href") === `#${entry.target.id}`);
-          });
-        });
-      },
-      { threshold: 0.3, rootMargin: "-18% 0px -58% 0px" }
-    );
-
-    sections.forEach((section) => navObserver.observe(section));
   } else {
     revealItems.forEach((item) => item.classList.add("is-visible"));
   }
