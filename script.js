@@ -1,126 +1,115 @@
 (function () {
+  const root = document.documentElement;
   const header = document.querySelector("[data-header]");
   const navToggle = document.querySelector(".nav-toggle");
-  const navLinks = document.querySelector(".nav-links");
-  const navItems = Array.from(document.querySelectorAll(".nav-links a"));
-  const revealItems = Array.from(document.querySelectorAll(".reveal"));
+  const navMenu = document.querySelector(".nav-links");
+  const navLinks = Array.from(document.querySelectorAll(".nav-links a"));
+  const revealItems = Array.from(document.querySelectorAll("[data-reveal]"));
   const counters = Array.from(document.querySelectorAll("[data-counter]"));
-  const scrollProgress = document.querySelector(".scroll-progress span");
-  const motionSurfaces = Array.from(
-    document.querySelectorAll(
-      ".focus-list article, .work-card, .project-card, .skill-group, .stat-card, .timeline-content, .contact-list div"
-    )
-  );
+  const motionItems = Array.from(document.querySelectorAll("[data-motion]"));
+  const portrait = document.querySelector("[data-portrait]");
   const year = document.getElementById("year");
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   const finePointer = window.matchMedia("(hover: hover) and (pointer: fine)");
-  const navTargets = navItems
-    .map((item) => document.querySelector(item.getAttribute("href")))
+  const sections = navLinks
+    .map((link) => document.querySelector(link.getAttribute("href")))
     .filter(Boolean);
-  let activeSectionId = "";
-  let scrollSpyFrame = null;
 
-  document.querySelectorAll(".work-grid, .focus-list, .timeline, .project-grid, .skills-grid, .achievement-grid").forEach((group) => {
-    Array.from(group.children).forEach((item, index) => {
-      if (item.classList.contains("reveal")) {
-        item.style.setProperty("--reveal-delay", `${Math.min(index * 80, 240)}ms`);
-      }
-    });
-  });
-
-  document.querySelectorAll(".skill-cloud, .trust-row").forEach((group) => {
-    Array.from(group.children).forEach((chip, index) => {
-      chip.style.setProperty("--chip-index", index);
-    });
-  });
-
-  window.requestAnimationFrame(() => document.documentElement.classList.add("is-ready"));
+  let activeSection = "";
+  let scrollFrame = null;
 
   if (year) {
     year.textContent = new Date().getFullYear();
   }
 
-  function setHeaderState() {
-    if (!header) return;
-    header.classList.toggle("is-scrolled", window.scrollY > 12);
-  }
-
-  function setScrollEffects() {
-    const scrollable = document.documentElement.scrollHeight - window.innerHeight;
-    const progress = scrollable > 0 ? Math.min(window.scrollY / scrollable, 1) : 0;
-
-    document.documentElement.style.setProperty("--scroll-progress", `${progress * 100}%`);
-    document.documentElement.style.setProperty("--grid-shift", `${Math.min(window.scrollY * 0.035, 72)}px`);
-
-    if (scrollProgress) {
-      scrollProgress.setAttribute("data-progress", String(Math.round(progress * 100)));
+  revealItems.forEach((item) => {
+    if (item.dataset.delay) {
+      item.style.setProperty("--delay", `${item.dataset.delay}ms`);
     }
+  });
+
+  function closeMenu() {
+    if (!navMenu || !navToggle) return;
+    navMenu.classList.remove("is-open");
+    navToggle.setAttribute("aria-expanded", "false");
+    document.body.classList.remove("menu-open");
   }
 
-  setHeaderState();
-  setScrollEffects();
-  window.addEventListener("scroll", setHeaderState, { passive: true });
-  window.addEventListener("scroll", setScrollEffects, { passive: true });
-  window.addEventListener("resize", setScrollEffects);
-
-  function setActiveSection(sectionId, shouldUpdateHash) {
-    if (sectionId === activeSectionId) return;
-    activeSectionId = sectionId;
-
-    navItems.forEach((item) => {
-      item.classList.toggle("is-active", item.getAttribute("href") === `#${sectionId}`);
+  if (navMenu && navToggle) {
+    navToggle.addEventListener("click", () => {
+      const isOpen = navMenu.classList.toggle("is-open");
+      navToggle.setAttribute("aria-expanded", String(isOpen));
+      document.body.classList.toggle("menu-open", isOpen);
     });
 
-    if (!shouldUpdateHash) return;
+    navLinks.forEach((link) => link.addEventListener("click", closeMenu));
 
-    if (!sectionId && window.location.hash) {
-      history.replaceState(null, "", window.location.pathname + window.location.search);
-    } else if (sectionId && window.location.hash !== `#${sectionId}`) {
-      history.replaceState(null, "", `#${sectionId}`);
-    }
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") {
+        closeMenu();
+        navToggle.focus();
+      }
+    });
   }
 
-  function updateActiveSection() {
-    scrollSpyFrame = null;
-    if (!navTargets.length) return;
+  function setActiveSection(sectionId) {
+    if (sectionId === activeSection) return;
+    activeSection = sectionId;
 
-    const headerOffset = header ? header.offsetHeight : 0;
-    const marker = window.scrollY + headerOffset + Math.min(window.innerHeight * 0.32, 240);
-    let currentSection = null;
-
-    navTargets.forEach((section) => {
-      if (section.offsetTop <= marker) {
-        currentSection = section;
+    navLinks.forEach((link) => {
+      const isActive = link.getAttribute("href") === `#${sectionId}`;
+      link.classList.toggle("is-active", isActive);
+      if (isActive) {
+        link.setAttribute("aria-current", "page");
+      } else {
+        link.removeAttribute("aria-current");
       }
     });
 
-    setActiveSection(currentSection ? currentSection.id : "", true);
+    const nextHash = sectionId ? `#${sectionId}` : "";
+    if (window.location.hash !== nextHash) {
+      const nextUrl = nextHash || window.location.pathname + window.location.search;
+      history.replaceState(null, "", nextUrl);
+    }
   }
 
-  function requestScrollSpyUpdate() {
-    if (scrollSpyFrame !== null) return;
-    scrollSpyFrame = window.requestAnimationFrame(updateActiveSection);
-  }
+  function updatePageState() {
+    scrollFrame = null;
+    const scrollTop = window.scrollY;
+    const scrollable = document.documentElement.scrollHeight - window.innerHeight;
+    const progress = scrollable > 0 ? Math.min(scrollTop / scrollable, 1) : 0;
 
-  updateActiveSection();
-  window.addEventListener("scroll", requestScrollSpyUpdate, { passive: true });
-  window.addEventListener("resize", requestScrollSpyUpdate);
+    root.style.setProperty("--progress", `${progress * 100}%`);
 
-  if (navToggle && navLinks) {
-    navToggle.addEventListener("click", () => {
-      const isOpen = navLinks.classList.toggle("is-open");
-      navToggle.setAttribute("aria-expanded", String(isOpen));
+    if (header) {
+      header.classList.toggle("is-scrolled", scrollTop > 10);
+    }
+
+    if (!sections.length) return;
+
+    const headerOffset = header ? header.offsetHeight : 0;
+    const marker = scrollTop + headerOffset + Math.min(window.innerHeight * 0.34, 260);
+    let current = null;
+
+    sections.forEach((section) => {
+      if (section.offsetTop <= marker) {
+        current = section;
+      }
     });
 
-    navItems.forEach((item) => {
-      item.addEventListener("click", () => {
-        navLinks.classList.remove("is-open");
-        navToggle.setAttribute("aria-expanded", "false");
-      });
-    });
+    setActiveSection(current ? current.id : "");
   }
 
-  if ("IntersectionObserver" in window) {
+  function requestPageUpdate() {
+    if (scrollFrame !== null) return;
+    scrollFrame = window.requestAnimationFrame(updatePageState);
+  }
+
+  window.addEventListener("scroll", requestPageUpdate, { passive: true });
+  window.addEventListener("resize", requestPageUpdate);
+  updatePageState();
+
+  if ("IntersectionObserver" in window && !reduceMotion.matches) {
     const revealObserver = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
@@ -130,7 +119,7 @@
           }
         });
       },
-      { threshold: 0.16, rootMargin: "0px 0px -8% 0px" }
+      { threshold: 0.12, rootMargin: "0px 0px -7% 0px" }
     );
 
     revealItems.forEach((item) => revealObserver.observe(item));
@@ -143,27 +132,27 @@
     counter.dataset.counted = "true";
 
     const target = Number(counter.dataset.counter);
-    const decimals = Number(counter.dataset.decimals || 0);
+    const decimals = String(counter.dataset.counter).includes(".") ? 1 : 0;
 
-    if (reduceMotion.matches || !Number.isFinite(target)) {
+    if (!Number.isFinite(target) || reduceMotion.matches) {
       counter.textContent = target.toFixed(decimals);
       return;
     }
 
-    const duration = Math.min(1300, 720 + target * 0.8);
+    const duration = Math.min(1250, 700 + target * 0.7);
     const start = window.performance.now();
 
-    function tick(now) {
+    function draw(now) {
       const elapsed = Math.min((now - start) / duration, 1);
       const eased = 1 - Math.pow(1 - elapsed, 3);
       counter.textContent = (target * eased).toFixed(decimals);
 
       if (elapsed < 1) {
-        window.requestAnimationFrame(tick);
+        window.requestAnimationFrame(draw);
       }
     }
 
-    window.requestAnimationFrame(tick);
+    window.requestAnimationFrame(draw);
   }
 
   if ("IntersectionObserver" in window) {
@@ -176,7 +165,7 @@
           }
         });
       },
-      { threshold: 0.72 }
+      { threshold: 0.7 }
     );
 
     counters.forEach((counter) => counterObserver.observe(counter));
@@ -184,27 +173,37 @@
     counters.forEach(animateCounter);
   }
 
-  motionSurfaces.forEach((surface) => {
-    surface.classList.add("motion-surface");
+  if (finePointer.matches && !reduceMotion.matches) {
+    motionItems.forEach((item) => {
+      item.addEventListener("pointermove", (event) => {
+        const rect = item.getBoundingClientRect();
+        const x = ((event.clientX - rect.left) / rect.width) * 100;
+        const y = ((event.clientY - rect.top) / rect.height) * 100;
+        item.style.setProperty("--spot-x", `${x}%`);
+        item.style.setProperty("--spot-y", `${y}%`);
+      });
 
-    if (!finePointer.matches || reduceMotion.matches) return;
-
-    surface.addEventListener("pointermove", (event) => {
-      const rect = surface.getBoundingClientRect();
-      const x = (event.clientX - rect.left) / rect.width;
-      const y = (event.clientY - rect.top) / rect.height;
-
-      surface.style.setProperty("--spot-x", `${x * 100}%`);
-      surface.style.setProperty("--spot-y", `${y * 100}%`);
-      surface.style.setProperty("--tilt-x", `${(0.5 - y) * 1.6}deg`);
-      surface.style.setProperty("--tilt-y", `${(x - 0.5) * 1.8}deg`);
+      item.addEventListener("pointerleave", () => {
+        item.style.setProperty("--spot-x", "50%");
+        item.style.setProperty("--spot-y", "50%");
+      });
     });
 
-    surface.addEventListener("pointerleave", () => {
-      surface.style.setProperty("--spot-x", "50%");
-      surface.style.setProperty("--spot-y", "50%");
-      surface.style.setProperty("--tilt-x", "0deg");
-      surface.style.setProperty("--tilt-y", "0deg");
-    });
+    if (portrait) {
+      portrait.addEventListener("pointermove", (event) => {
+        const rect = portrait.getBoundingClientRect();
+        const x = (event.clientX - rect.left) / rect.width - 0.5;
+        const y = (event.clientY - rect.top) / rect.height - 0.5;
+        portrait.style.transform = `perspective(1000px) rotateX(${-y * 1.8}deg) rotateY(${x * 2.2}deg)`;
+      });
+
+      portrait.addEventListener("pointerleave", () => {
+        portrait.style.transform = "perspective(1000px) rotateX(0deg) rotateY(0deg)";
+      });
+    }
+  }
+
+  window.addEventListener("load", () => {
+    window.requestAnimationFrame(requestPageUpdate);
   });
 })();
